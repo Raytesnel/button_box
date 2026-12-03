@@ -54,7 +54,7 @@ When you run out of lives you get the sad-trombone "mwap mwap mwap mwaaaap" game
 | LED | Green | 3 |
 | LED | White | 6 |
 | LED | Yellow | 21 |
-| LED | Blue | 20 |
+| LED | Blue | 8 |
 | LED | Red | 10 |
 
 Buttons are wired between the GPIO and GND and use the internal pull-up, so a press reads as **low**. LEDs are driven by LEDC PWM channels 0–4 sharing a single 24 kHz, 8-bit timer.
