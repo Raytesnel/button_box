@@ -1,8 +1,9 @@
 use crate::button::Button;
 use esp_hal::{
     delay::Delay,
-    gpio::Output,
+    gpio::{Event, Input, InputConfig, Output, Pull, WakeupConfig},
     rng::Rng,
+    rtc_cntl::sleep::{LowPower, RtcSleepConfig},
     time::{Duration, Instant},
 };
 
@@ -11,6 +12,7 @@ pub struct Cube<'a> {
     pub buzzer: Output<'static>,
     pub delay: Delay,
     pub rng: Rng,
+    pub lpwr: LowPower<'a>,
 }
 
 impl<'a> Cube<'a> {
@@ -72,5 +74,22 @@ impl<'a> Cube<'a> {
             let wobble = if (step / 4) % 2 == 0 { 8 } else { 0 };
             self.play_tone(slide + wobble, 25); // 60 x 25 ms = 1.5 s
         }
+    }
+    pub fn go_to_sleep(&mut self) -> ! {
+        defmt::info!("Inactive, going to deep sleep");
+        self.all_leds(false);
+        self.wait_release();
+
+        self.delay.delay_millis(50);
+
+        let pin = unsafe { esp_hal::peripherals::GPIO5::steal() }; // we can steal it, we gonna go into deepsleep
+        let mut wake_pin = Input::new(pin, InputConfig::default().with_pull(Pull::Up));
+
+        wake_pin.listen(Event::LowLevel);
+        wake_pin
+            .apply_wakeup_config(&WakeupConfig::default().with_low_power_path(true))
+            .unwrap();
+
+        self.lpwr.sleep_deep(RtcSleepConfig::deep()); // bye bye
     }
 }

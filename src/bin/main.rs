@@ -23,6 +23,7 @@ use esp_hal::{
     },
     main,
     rng::Rng,
+    rtc_cntl::sleep::LowPower,
     time::Rate,
 };
 use panic_rtt_target as _;
@@ -56,6 +57,7 @@ fn main() -> ! {
         buzzer: Output::new(peripherals.GPIO4, Level::Low, OutputConfig::default()),
         delay: Delay::new(),
         rng: Rng::new(),
+        lpwr: LowPower::new(peripherals.LPWR),
         buttons: [
             Button::new(
                 Colors::Green,
@@ -106,7 +108,9 @@ fn main() -> ! {
     };
     defmt::info!("Setup done, entering loop");
     loop {
-        let mode = select_mode(&mut cube);
+        let Some(mode) = select_mode(&mut cube) else {
+            cube.go_to_sleep();
+        };
         defmt::info!("mode: {}", mode);
         run_game(mode, &mut cube);
     }
